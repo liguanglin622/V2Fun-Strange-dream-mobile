@@ -1,0 +1,14 @@
+{
+  "name": "room-reverie-fusion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 房间场景 × 实时 3D 角色动作融合预览（Three.js / WebGL）",
+  "scripts": {
+    "start": "python3 -m http.server 8099",
+    "shot": "node tools/shot.js",
+    "states": "node tools/states.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

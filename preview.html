@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>房间异想 · 动作预览</title>
+  <meta name="theme-color" content="#0a0908" />
+  <meta name="description" content="AI 生成的房间场景与实时 3D 角色动作融合预览：走路 / 挥手 / 挥拳 / 爬行 / T 型。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e9b979'/%3E%3Cpath d='M7 24V8l9 6 9-6v16' fill='none' stroke='%2323180f' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="src/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="room" id="room" aria-hidden="true"></div>
+    <div class="atmosphere" aria-hidden="true">
+      <div class="sun-spill"></div>
+      <div class="haze"></div>
+    </div>
+
+    <canvas id="view" class="view" aria-label="三维角色实时渲染"></canvas>
+
+    <div class="atmosphere-top" aria-hidden="true">
+      <div class="vignette"></div>
+      <div class="grain"></div>
+    </div>
+
+    <div class="ground-shadow" id="groundShadow" aria-hidden="true">
+      <span class="shadow-core"></span>
+      <span class="shadow-soft"></span>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26"><path d="M4 26V6l12 8 12-8v20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>房间异想</strong>
+          <em>ROOM REVERIE · 动作融合预览</em>
+        </span>
+      </div>
+
+      <div class="chips">
+        <span class="chip"><i class="dot"></i>WebGL 实时</span>
+        <span class="chip">GLB · 53 骨骼</span>
+        <span class="chip">4 段动作</span>
+      </div>
+    </header>
+
+    <footer class="bottombar">
+      <nav class="anim-bar" id="animBar" aria-label="动作切换">
+        <button class="anim-btn is-active" data-clip="walk" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4.5a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2ZM9.4 22l1.7-6.1-2.4-2.2.8-5.2 3.5-1.4 2.6 3 2.9.9-.7 2-3.4-1-1.1-1.3-1 4.1 2.3 2.1L19 22h-2.2l-3-4.5-1 4.5H9.4Z" fill="currentColor"/></svg>
+          <span>走路</span><kbd>1</kbd>
+        </button>
+        <button class="anim-btn" data-clip="wave" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.7 12.4 5 9.7a1.5 1.5 0 0 1 2.1-2.1l2.3 2.3-4.6-5a1.5 1.5 0 1 1 2.1-2l4.7 5-1.3-4.2a1.5 1.5 0 0 1 2.8-1l1.7 5 .6 1.7 1.6-1.7a1.5 1.5 0 0 1 2.3 2l-2.6 2.8-1 4.4a4 4 0 0 1-3.9 3.1h-1.6a4 4 0 0 1-3.9-3.1l-1.2-5.2Z" fill="currentColor"/></svg>
+          <span>挥手</span><kbd>2</kbd>
+        </button>
+        <button class="anim-btn" data-clip="punch" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.8c0-1.2 1-2.2 2.2-2.2h5.8V6.4a1.5 1.5 0 0 1 3 0v1.2h1.8a2.7 2.7 0 0 1 2.7 2.7v3.5a5.6 5.6 0 0 1-5.6 5.6h-3.5a5.5 5.5 0 0 1-4.5-2.4l-2.3-3.4a1.9 1.9 0 0 1 2.7-2.5l1.3 1.1V9.8Z" fill="currentColor"/></svg>
+          <span>挥拳</span><kbd>3</kbd>
+        </button>
+        <button class="anim-btn" data-clip="crawl" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4ZM3 21l3.6-6.2 3.1 1.6.9-3.5-2.2-3 3.5-2.1 2.5 3.1 5.5 1.3-.5 2-5.6-1.2-1.3 5.2 2.6 3.8h-2.3l-2.7-4-2.6 4H3Z" fill="currentColor"/></svg>
+          <span>爬行</span><kbd>4</kbd>
+        </button>
+        <button class="anim-btn" data-clip="tpose" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h20v2.2h-8.9V22h-2.2V9.2H2V7Z" fill="currentColor"/></svg>
+          <span>T 型</span><kbd>5</kbd>
+        </button>
+      </nav>
+
+      <div class="pause-tag" id="pauseTag">已暂停 · 按空格继续</div>
+
+      <div class="meta-row">
+        <p class="hint"><span class="hint-key">拖动</span>环视角色 · <span class="hint-key">1–5</span> 切换动作 · <span class="hint-key">空格</span>暂停</p>
+      </div>
+    </footer>
+
+    <div class="loader" id="loader">
+      <div class="loader-inner">
+        <p class="loader-title">正在载入房间</p>
+        <div class="loader-track"><span id="loaderBar"></span></div>
+        <p class="loader-meta"><span id="loaderPct">0%</span> · 角色模型与动作数据</p>
+      </div>
+    </div>
+
+    <div class="error-card" id="errorCard" hidden>
+      <p>模型加载失败</p>
+      <small id="errorMsg"></small>
+    </div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

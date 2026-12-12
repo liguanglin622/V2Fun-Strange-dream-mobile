@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>房间异想 · 2000.04.19</title>
+<meta name="theme-color" content="#0a0908" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e9b979'/%3E%3Cpath d='M7 24V8l9 6 9-6v16' fill='none' stroke='%2323180f' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="src/game.css" />
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<main class="game" id="game">
+
+  <!-- ===================== 房间 ===================== -->
+  <div class="room-scene" id="roomScene">
+    <div class="room-bg" aria-hidden="true"></div>
+    <div class="room-props" id="roomProps" aria-hidden="true"></div>
+    <canvas id="view" class="view"></canvas>
+    <div class="room-atmo" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+      <div class="scanlines"></div>
+    </div>
+    <div class="hotspots" id="hotspots"></div>
+  </div>
+
+  <!-- ===================== HUD ===================== -->
+  <header class="hud-top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="24" height="24"><path d="M4 26V6l12 8 12-8v20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>房间异想</strong>
+        <em>ROOM REVERIE · 2000.04.19</em>
+      </span>
+    </div>
+
+    <div class="objective">
+      <span class="objective-kicker">当前目标</span>
+      <b id="objectiveText">关掉电视</b>
+    </div>
+
+    <div class="hud-actions">
+      <button class="hud-btn" id="gestureToggle" type="button">
+        <span class="hud-btn-dot"></span><span>手势</span>
+      </button>
+      <button class="hud-btn" id="hintBtn" type="button">提示</button>
+      <button class="hud-btn" id="fsBtn" type="button" title="全屏">⛶</button>
+      <button class="hud-btn" id="restartBtn" type="button" title="重新开始">↺</button>
+    </div>
+  </header>
+
+  <div class="inventory" id="inventory" aria-label="道具栏"></div>
+
+  <div class="dialog" id="dialog" hidden>
+    <div class="dialog-inner">
+      <p class="dialog-speaker" id="dialogSpeaker"></p>
+      <p class="dialog-text" id="dialogText"></p>
+      <span class="dialog-next">点击继续 ▾</span>
+    </div>
+  </div>
+
+  <!-- ===================== 手势 ===================== -->
+  <section class="gesture-dock" id="gestureDock">
+    <button class="gesture-dock-head" id="gestureHead" type="button">
+      <span class="gesture-live" id="gestureLive"></span>
+      <span id="gestureHeadText">开启手势</span>
+    </button>
+    <div class="gesture-body" id="gestureBody">
+      <div class="gesture-cam">
+        <video id="gestureVideo" playsinline muted></video>
+        <canvas id="gestureOverlay"></canvas>
+        <span class="gesture-cam-status" id="gestureStatus">摄像头未开启</span>
+      </div>
+      <p class="gesture-required" id="gestureRequired">当前需要：<b>—</b></p>
+      <div class="gesture-sim" id="gestureSim">
+        <button data-g="point" type="button">☝<i>一指</i></button>
+        <button data-g="fist" type="button">✊<i>握拳</i></button>
+        <button data-g="peace" type="button">✌<i>二指</i></button>
+        <button data-g="shake" type="button">🫳<i>摇一摇</i></button>
+        <button data-g="swipe" type="button">👉<i>右滑</i></button>
+      </div>
+      <p class="gesture-tip">没有摄像头？点上面的按钮模拟手势。</p>
+    </div>
+  </section>
+
+  <!-- ===================== 聚焦面板 ===================== -->
+  <section class="focus" id="focus" hidden>
+    <div class="focus-backdrop"></div>
+    <div class="focus-panel">
+      <button class="focus-close" id="focusClose" type="button" aria-label="返回">✕</button>
+      <div class="focus-art" id="focusArt"></div>
+      <div class="focus-copy">
+        <p class="focus-kicker" id="focusKicker"></p>
+        <h2 class="focus-title" id="focusTitle"></h2>
+        <p class="focus-desc" id="focusDesc"></p>
+        <div class="focus-actions" id="focusActions"></div>
+        <p class="focus-gesture" id="focusGesture"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 过场 / 录像 ===================== -->
+  <section class="cine" id="cine" hidden>
+    <div class="cine-frame" id="cineFrame">
+      <img id="cineImage" alt="" />
+      <div class="cine-osd" id="cineOsd"></div>
+      <div class="cine-scan"></div>
+      <p class="cine-sub" id="cineSub"></p>
+    </div>
+    <div class="cine-foot">
+      <button class="cine-next" id="cineNext" type="button">继续</button>
+    </div>
+  </section>
+
+  <!-- ===================== 开场 ===================== -->
+  <section class="intro" id="intro">
+    <div class="intro-photo">
+      <img src="assets/game/office.png" alt="深夜的办公室" />
+      <div class="intro-grade"></div>
+    </div>
+    <div class="intro-copy">
+      <p class="intro-kicker">序 · 深夜办公室</p>
+      <p class="intro-line" id="introLine"></p>
+    </div>
+
+    <div class="crt-dialog" id="crtDialog" hidden>
+      <div class="crt-title"><span>系统提示</span><span class="crt-x">✕</span></div>
+      <div class="crt-body">
+        <div class="crt-icon">!</div>
+        <p>欢迎来到 <b>2000 年 4 月 19 日</b></p>
+      </div>
+      <button class="crt-ok" id="crtOk" type="button">确 定</button>
+      <p class="crt-hint">（可以用 ☝ 一指指向「确定」）</p>
+    </div>
+
+    <div class="intro-skip">
+      <button id="skipIntro" type="button">跳过开场</button>
+    </div>
+  </section>
+
+  <!-- ===================== 结局 ===================== -->
+  <section class="ending" id="ending" hidden>
+    <div class="ending-photo"><img src="assets/game/office.png" alt="" id="endingImg" /></div>
+    <p class="ending-line" id="endingLine">“你以后要好好的。”</p>
+    <div class="ending-title" id="endingTitle">
+      <p>2000.04.19</p>
+      <button id="restartGame" type="button">再玩一次</button>
+    </div>
+  </section>
+
+
+  <section class="popup" id="popup" hidden>
+    <div class="popup-backdrop"></div>
+    <div class="popup-shot">
+      <img id="popupImage" src="assets/game/error-game.jpg" alt="我再也不玩游戏了" />
+      <button id="popupOk" type="button">确定</button>
+    </div>
+  </section>
+
+
+  <section class="rotate-overlay" id="rotateOverlay">
+    <div class="rotate-card">
+      <div class="rotate-phone" aria-hidden="true"><span></span></div>
+      <p class="rotate-title">请把手机横过来</p>
+      <p class="rotate-sub">房间是 2.33:1 的宽画幅，横屏才能看到完整的背景和所有道具。</p>
+      <button class="rotate-btn" id="rotateGo" type="button">全屏 · 横屏开始</button>
+      <p class="rotate-note">iPhone 请直接旋转手机；Android 可点按钮全屏并锁定横屏</p>
+    </div>
+  </section>
+
+  <div class="flash" id="flash" aria-hidden="true"></div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <p class="loader-title">正在进入梦境</p>
+      <div class="loader-track"><span id="loaderBar"></span></div>
+      <p class="loader-meta"><span id="loaderPct">0%</span> · 角色与房间</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
